@@ -287,7 +287,12 @@ const ScrollStack = ({
     };
 
     const step = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      // `dt` bisa NEGATIF pada frame pertama: timestamp rAF = waktu mulai frame,
+      // sedangkan `last` diambil dari performance.now() di dalam handler wheel yang
+      // berjalan setelah frame itu dimulai. dt negatif membalik arah easing
+      // (target scroll jadi negatif -> ter-clamp 0) sehingga halaman tidak bergerak
+      // dan glide langsung dibatalkan oleh guard di bawah. Batasi agar tidak negatif.
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       if (Math.abs(readScroll() - written) > 2) {
         gliding = false;

@@ -1354,9 +1354,13 @@ const Lanyard = ({
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      // Jangan mengambil pointer dari handle resize wordmark yang berada di atas
-      // canvas Lanyard pada halaman Home.
-      if (event.target instanceof Element && event.target.closest('[data-name-resize-handle]')) return;
+      // Jangan mengambil pointer dari elemen overlay di atas canvas Lanyard pada
+      // halaman Home: handle resize wordmark dan sticker "2026" yang bisa di-drag.
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[data-name-resize-handle],[data-lanyard-ignore]')
+      )
+        return;
       if (!settingsRef.current!.interactive || event.button > 0) return;
       toPointer(event);
       const hit = pickCard();

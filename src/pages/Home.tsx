@@ -41,6 +41,14 @@ type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 const clampSize = (n: number) => Math.max(MIN_SIZE, Math.min(MAX_SIZE, Math.round(n)));
 
+/** Ukuran awal sticker "2026" di hero & batasnya. */
+const STICKER_DEFAULT = 120;
+const STICKER_MIN = 72;
+const STICKER_MAX = 240;
+
+const clampStickerSize = (n: number) =>
+  Math.max(STICKER_MIN, Math.min(STICKER_MAX, Math.round(n)));
+
 /**
  * Format waktu ke zona Asia/Jakarta (WIB) menjadi "HH:MM:SS AM/PM".
  */
@@ -121,9 +129,8 @@ function StickyTodoNote() {
                   <svg
                     viewBox="0 0 20 20"
                     fill="none"
-                    className={`size-5 -rotate-6 text-white transition-opacity ${
-                      checkedItems[index] ? "opacity-100" : "opacity-0"
-                    }`}
+                    className={`size-5 -rotate-6 text-white transition-opacity ${checkedItems[index] ? "opacity-100" : "opacity-0"
+                      }`}
                   >
                     <path
                       d="m3 10 4.2 4.2L17 4.8"
@@ -135,9 +142,8 @@ function StickyTodoNote() {
                   </svg>
                 </span>
                 <span
-                  className={`text-[21px] leading-none text-white ${
-                    checkedItems[index] ? "decoration-white decoration-2 line-through" : ""
-                  }`}
+                  className={`text-[21px] leading-none text-white ${checkedItems[index] ? "decoration-white decoration-2 line-through" : ""
+                    }`}
                   style={{ fontFamily: '"Caveat", cursive' }}
                 >
                   {item}
@@ -153,6 +159,173 @@ function StickyTodoNote() {
         />
       </div>
     </aside>
+  );
+}
+
+/**
+ * Sticker "2026" di sudut kiri bawah hero.
+ * Klik = fokus (frame merah + label + 4 handle ala Figma muncul), lalu sticker
+ * bisa digeser lewat drag badannya dan dibesar-kecilkan lewat drag handle sudut.
+ * Gaya frame/handle/labelnya mengikuti frame nama "FIKO" di halaman ini.
+ */
+function YearSticker() {
+  const [size, setSize] = useState(STICKER_DEFAULT);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [focused, setFocused] = useState(false);
+  const draggedRef = useRef(false);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+
+  // Klik/tap di luar sticker -> lepas fokus.
+  useEffect(() => {
+    if (!focused) return;
+
+    const onPointerDownOutside = (event: globalThis.PointerEvent) => {
+      const box = boxRef.current;
+      if (!box || !(event.target instanceof Node) || !box.contains(event.target)) {
+        setFocused(false);
+      }
+    };
+
+    window.addEventListener("pointerdown", onPointerDownOutside);
+    return () => window.removeEventListener("pointerdown", onPointerDownOutside);
+  }, [focused]);
+
+  /** Drag badan sticker untuk menggesernya. */
+  const startDrag = (event: PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setFocused(true);
+
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startPos = pos;
+
+    const onMove = (e: globalThis.PointerEvent) => {
+      setPos({ x: startPos.x + (e.clientX - startX), y: startPos.y + (e.clientY - startY) });
+    };
+
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
+  /**
+   * Resize dari salah satu dari 4 sudut. Sticker berpusat pada titik jangkarnya,
+   * jadi tiap sisi tumbuh 2x dari gerakan sudut (sama seperti frame nama).
+   */
+  const startResize = (corner: Corner, event: PointerEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation(); // jangan sampai ikut men-trigger drag badan sticker
+
+    const sx = corner.endsWith("right") ? 1 : -1;
+    const sy = corner.startsWith("bottom") ? 1 : -1;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startSize = size;
+    draggedRef.current = false;
+
+    const onMove = (e: globalThis.PointerEvent) => {
+      if (Math.abs(e.clientX - startX) > 4 || Math.abs(e.clientY - startY) > 4) {
+        draggedRef.current = true;
+      }
+
+      const dx = (e.clientX - startX) * sx;
+      const dy = (e.clientY - startY) * sy;
+      // sisi = size, dan lebar = tinggi, jadi delta ukuran = dx + dy
+      setSize(clampStickerSize(startSize + dx + dy));
+    };
+
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
+  // Klik handle tanpa drag: sudut kanan = besar, sudut kiri = kecil
+  const clickResize = (corner: Corner) => {
+    if (draggedRef.current) {
+      draggedRef.current = false;
+      return;
+    }
+    setSize((current) => clampStickerSize(current + (corner.endsWith("right") ? 12 : -12)));
+  };
+
+  return (
+    <div
+      ref={boxRef}
+      // Canvas Lanyard menutupi seluruh hero, jadi drag sticker harus dikecualikan.
+      data-lanyard-ignore
+      className={`pointer-events-auto absolute bottom-[10rem] left-[10rem] z-[65] touch-none select-none border ${focused ? "border-red-500/80" : "border-transparent"
+        }`}
+      style={{
+        width: size,
+        height: size,
+        // Berpusat pada titik jangkar supaya saat ukurannya berubah ia tetap di tempat.
+        transform: `translate(-50%, 50%) translate3d(${pos.x}px, ${pos.y}px, 0)`,
+      }}
+      onPointerDown={startDrag}
+    >
+      {/* Badan sticker */}
+      <div className="absolute inset-0 grid cursor-move place-items-center overflow-hidden border-2 border-black bg-[#dc2626] shadow-[6px_6px_0_0_#000]">
+        <span
+          className="font-jetbrains font-black leading-none text-white"
+          style={{ fontSize: size * 0.32, letterSpacing: "-0.04em" }}
+        >
+          2026
+        </span>
+        {/* Sudut terlipat, senada dengan catatan to-do di kiri atas */}
+        <span
+          aria-hidden="true"
+          className="absolute bottom-0 right-0 size-[22%] bg-[#7f1d1d]"
+          style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%)" }}
+        />
+      </div>
+
+      {/* Label + handle sudut, hanya saat sticker difokuskan */}
+      {focused && (
+        <>
+          <span className="pointer-events-none absolute -top-6 left-0 bg-white/90 px-1 font-jetbrains text-[14px] font-medium text-red-600">
+            2026 sticker
+          </span>
+
+          <span className="pointer-events-none absolute left-1/2 top-full mt-3 -translate-x-1/2 whitespace-nowrap rounded-md bg-red-600 px-2.5 py-1 font-jetbrains text-[13px] font-medium tabular-nums text-white">
+            {Math.round(size)} × {Math.round(size)}
+          </span>
+
+          {(["top-left", "top-right", "bottom-left", "bottom-right"] as const).map((corner) => {
+            const positionClass = {
+              "top-left": "-left-1.5 -top-1.5",
+              "top-right": "-right-1.5 -top-1.5",
+              "bottom-left": "-bottom-1.5 -left-1.5",
+              "bottom-right": "-bottom-1.5 -right-1.5",
+            }[corner];
+
+            return (
+              <button
+                key={corner}
+                type="button"
+                aria-label={`${corner.replace("-", " ")} sticker size handle`}
+                title="Click or drag to resize sticker"
+                data-name-resize-handle
+                className={`pointer-events-auto absolute size-3 touch-none border-2 border-red-500 bg-white shadow-[0_0_0_1px_white] before:absolute before:-inset-2 before:content-[''] ${positionClass}`}
+                onPointerDown={(event) => startResize(corner, event)}
+                onClick={() => clickResize(corner)}
+              />
+            );
+          })}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -206,20 +379,33 @@ function SocialMenuIcon({ name }: { name: SocialMenuIconName }) {
   );
 }
 
-/** Menu sosial khusus Home yang meluncur ke atas saat halaman digulir. */
+/** Menu sosial khusus Home: kotak (boxy), masuk/keluar beranimasi, highlight geser saat hover. */
 function HomeSocialBar() {
   const [hidden, setHidden] = useState(false);
+  const [mounted, setMounted] = useState(false); // untuk animasi masuk saat halaman dibuka
+  const [active, setActive] = useState<number | null>(null); // item yang sedang di-hover/fokus
+  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+
   const items: {
     label: string;
     href: string;
     icon: SocialMenuIconName;
   }[] = [
-    { label: "Instagram", href: "https://www.instagram.com/", icon: "instagram" },
-    { label: "LinkedIn", href: "https://www.linkedin.com/", icon: "linkedin" },
-    { label: "Gmail", href: "mailto:atanasiusfiko05@gmail.com", icon: "gmail" },
-    { label: "Resume", href: "/resume.pdf", icon: "resume" },
-  ];
+      { label: "Instagram", href: "https://www.instagram.com/", icon: "instagram" },
+      { label: "LinkedIn", href: "https://www.linkedin.com/", icon: "linkedin" },
+      { label: "Gmail", href: "mailto:atanasiusfiko05@gmail.com", icon: "gmail" },
+      { label: "Resume", href: "/resume.pdf", icon: "resume" },
+    ];
 
+  // Animasi masuk saat pertama kali tampil
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  // Sembunyi saat digulir, muncul lagi saat kembali ke atas
   useEffect(() => {
     const updateVisibility = () => setHidden(window.scrollY > 48);
     updateVisibility();
@@ -227,33 +413,109 @@ function HomeSocialBar() {
     return () => window.removeEventListener("scroll", updateVisibility);
   }, []);
 
+  /**
+   * Geser blok highlight ke item yang di-hover.
+   * Posisi dihitung dari rect relatif terhadap kotak bar (bukan `offsetLeft`,
+   * yang diukur terhadap wrapper per-item sehingga selalu mendekati 0 dan
+   * membuat highlight menutupi item yang salah -> teks jadi tak terbaca).
+   */
+  const highlight = (index: number) => {
+    const el = itemRefs.current[index];
+    const box = boxRef.current;
+    if (!el || !box) return;
+    const elRect = el.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    setIndicator({
+      // `left` absolut diukur dari tepi padding-box, jadi border bar dikurangi.
+      left: elRect.left - boxRect.left - box.clientLeft,
+      width: elRect.width,
+    });
+    setActive(index);
+  };
+
+  const visible = mounted && !hidden;
+
   return (
     <nav
       aria-label="Social links"
       aria-hidden={hidden}
       inert={hidden}
-      className={`fixed left-1/2 top-[3.75rem] z-[80] flex -translate-x-1/2 items-center gap-1 rounded-full border border-neutral-200 bg-white/95 p-1.5 text-neutral-900 shadow-[0_8px_28px_rgba(0,0,0,0.12)] backdrop-blur-md transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none ${
-        hidden
-          ? "pointer-events-none -translate-y-[calc(100%+4.5rem)] opacity-0"
-          : "translate-y-0 opacity-100"
-      }`}
+      // Ubah `top-[5.5rem]` untuk menggeser posisi bar naik/turun
+      className={`fixed left-1/2 top-[8.5rem] z-[80] -translate-x-1/2 transition-[transform,opacity,scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${visible
+          ? "translate-y-0 scale-100 opacity-100"
+          : "pointer-events-none -translate-y-10 scale-95 opacity-0"
+        }`}
     >
-      {items.map((item) => {
-        const isEmail = item.icon === "gmail";
-        return (
-          <a
-            key={item.label}
-            href={item.href}
-            target={isEmail ? undefined : "_blank"}
-            rel={isEmail ? undefined : "noreferrer"}
-            aria-label={item.label}
-            className="flex h-10 items-center gap-2 rounded-full px-3 font-jetbrains text-[10px] font-semibold uppercase tracking-[0.06em] transition-colors hover:bg-neutral-900 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 sm:px-4"
-          >
-            <SocialMenuIcon name={item.icon} />
-            <span>{item.label}</span>
-          </a>
-        );
-      })}
+      <div
+        ref={boxRef}
+        className="relative flex items-stretch border-2 border-black bg-white shadow-[4px_4px_0_0_#000] transition-shadow duration-300 hover:shadow-[6px_6px_0_0_#b91c1c]"
+        onMouseLeave={() => setActive(null)}
+        onBlur={() => setActive(null)}
+      >
+        {/* Handle sudut ala frame Figma, senada dengan frame nama */}
+        {["-left-1 -top-1", "-right-1 -top-1", "-bottom-1 -left-1", "-bottom-1 -right-1"].map(
+          (pos) => (
+            <span
+              key={pos}
+              aria-hidden="true"
+              className={`pointer-events-none absolute z-20 size-2 border border-red-500 bg-white ${pos}`}
+            />
+          ),
+        )}
+
+        {/* Blok highlight yang menggeser ke item yang di-hover */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 z-0 bg-red-400 transition-[left,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-red-500 motion-reduce:transition-none"
+          style={{
+            left: indicator.left,
+            width: indicator.width,
+            opacity: active === null ? 0 : 1,
+          }}
+        />
+
+        {items.map((item, index) => {
+          const isEmail = item.icon === "gmail";
+          const isActive = active === index;
+
+          return (
+            // Wrapper ini khusus animasi masuk/keluar (muncul berurutan / stagger)
+            <div
+              key={item.label}
+              className={`relative z-10 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${visible ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"
+                } ${index < items.length - 1 ? "border-r border-black/15" : ""}`}
+              style={{ transitionDelay: visible ? `${180 + index * 70}ms` : "0ms" }}
+            >
+              <a
+                ref={(el) => {
+                  itemRefs.current[index] = el;
+                }}
+                href={item.href}
+                target={isEmail ? undefined : "_blank"}
+                rel={isEmail ? undefined : "noreferrer"}
+                aria-label={item.label}
+                onMouseEnter={() => highlight(index)}
+                onFocus={() => highlight(index)}
+                className={`flex h-11 items-center gap-2 px-4 font-jetbrains text-[11px] font-semibold uppercase tracking-[0.08em] transition-[color,transform] duration-300 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-red-500 sm:px-5 ${isActive ? "text-white" : "text-neutral-900"
+                  }`}
+              >
+                <span
+                  className={`inline-flex transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${isActive ? "-rotate-12 scale-125" : "rotate-0 scale-100"
+                    }`}
+                >
+                  <SocialMenuIcon name={item.icon} />
+                </span>
+                <span
+                  className={`transition-transform duration-300 ${isActive ? "translate-x-0.5" : "translate-x-0"
+                    }`}
+                >
+                  {item.label}
+                </span>
+              </a>
+            </div>
+          );
+        })}
+      </div>
     </nav>
   );
 }
@@ -377,6 +639,10 @@ export default function Home() {
         }
       >
         <StickyTodoNote />
+
+        {/* Sticker "2026" di sudut kiri bawah: klik untuk fokus, drag untuk geser,
+            handle sudut untuk membesar/mengecilkan. */}
+        <YearSticker />
 
         {/* Jam realtime rata tengah. Posisinya mengikuti tepi ATAS frame,
             jadi naik saat frame membesar dan turun saat mengecil. */}
