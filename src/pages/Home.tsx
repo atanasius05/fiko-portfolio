@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import Lanyard from "../components/Lanyard";
 import TechText from "../components/TechText";
 // import Lightfall from "../components/Lightfall";
-// import ResumeCard from "../components/ResumeCard";
+import ResumeCard from "../components/ResumeCard";
 import AvailabilitySkills from "../components/AvailabilitySkills";
 import AboutIntro from "../components/AboutIntro";
 import SelectedWork from "../components/SelectedWork";
@@ -276,7 +276,11 @@ function YearSticker() {
       onPointerDown={startDrag}
     >
       {/* Badan sticker */}
-      <div className="absolute inset-0 grid cursor-move place-items-center overflow-hidden border-2 border-black bg-[#dc2626] shadow-[6px_6px_0_0_#000]">
+      <div
+        className="absolute inset-0 grid cursor-move place-items-center overflow-hidden border-2 border-black bg-[#dc2626] shadow-[6px_6px_0_0_#000]"
+        // Nilai `cursor` inline dibaca CustomCursor -> pill menampilkan "DRAG".
+        style={{ cursor: "move" }}
+      >
         <span
           className="font-jetbrains font-black leading-none text-white"
           style={{ fontSize: size * 0.32, letterSpacing: "-0.04em" }}
@@ -396,7 +400,7 @@ function HomeSocialBar() {
       { label: "Instagram", href: "https://www.instagram.com/", icon: "instagram" },
       { label: "LinkedIn", href: "https://www.linkedin.com/", icon: "linkedin" },
       { label: "Gmail", href: "mailto:atanasiusfiko05@gmail.com", icon: "gmail" },
-      { label: "Resume", href: "/resume.pdf", icon: "resume" },
+      // { label: "Resume", href: "/resume.pdf", icon: "resume" },
     ];
 
   // Animasi masuk saat pertama kali tampil
@@ -638,11 +642,15 @@ export default function Home() {
           } as CSSProperties
         }
       >
-        <StickyTodoNote />
+        <div className="hidden lg:block">
+          <StickyTodoNote />
+        </div>
 
         {/* Sticker "2026" di sudut kiri bawah: klik untuk fokus, drag untuk geser,
-            handle sudut untuk membesar/mengecilkan. */}
-        <YearSticker />
+            handle sudut untuk membesar/mengecilkan. Disembunyikan di mobile. */}
+        <div className="hidden lg:block">
+          <YearSticker />
+        </div>
 
         {/* Jam realtime rata tengah. Posisinya mengikuti tepi ATAS frame,
             jadi naik saat frame membesar dan turun saat mengecil. */}
@@ -654,7 +662,7 @@ export default function Home() {
             kartu selalu bisa di-drag (prioritas kartu). Interaksi huruf "Portfolio"
             tetap berjalan karena TechText memasang listener-nya di window. */}
         <Lanyard
-          className="z-20"
+          className="z-20 hidden lg:block"
           frontImage={FrontFace}
           backImage={BackFace}
           anchor="right"
@@ -746,7 +754,7 @@ export default function Home() {
         >
           <AvailabilitySkills />
         </div>
-        {/* <ResumeCard /> */}
+        <ResumeCard />
       </section>
 
       {/* Section "about me" di bawah hero opening */}

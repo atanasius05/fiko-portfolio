@@ -84,18 +84,20 @@ body {
 */
 
 /* Sembunyikan kursor asli karena pakai kursor kustom (CustomCursor).
-   Kembalikan cursor pointer pada elemen interaktif agar user tetap
-   bisa melihat area yang bisa diklik. */
-.cursor-none-app,
-.cursor-none-app * {
-  cursor: none !important;
-}
+   Hanya berlaku di perangkat berpointer presisi (mouse/trackpad); di layar
+   sentuh kursor asli tetap tampil normal. */
+@media (hover: hover) and (pointer: fine) {
+  .cursor-none-app,
+  .cursor-none-app * {
+    cursor: none !important;
+  }
 
-.cursor-none-app a,
-.cursor-none-app button,
-.cursor-none-app input,
-.cursor-none-app select,
-.cursor-none-app textarea,
-.cursor-none-app [role="button"] {
-  cursor: none !important;
+  .cursor-none-app a,
+  .cursor-none-app button,
+  .cursor-none-app input,
+  .cursor-none-app select,
+  .cursor-none-app textarea,
+  .cursor-none-app [role="button"] {
+    cursor: none !important;
+  }
 }

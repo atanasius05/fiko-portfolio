@@ -1,12 +1,14 @@
 import { Route, Routes } from "react-router-dom";
 
 import CustomCursor from "./components/CustomCursor";
+import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import Ruler from "./components/Ruler";
 import ShapeGrid from "./components/ShapeGrid";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Home from "./pages/Home";
+import NotFound from "./pages/NotFound";
 import Playground from "./pages/Playground";
 import Projects from "./pages/Projects";
 import Work from "./pages/Work";
@@ -24,13 +26,14 @@ function App() {
           pointer-events-none supaya tidak menghalangi interaksi konten. */}
       <div className="pointer-events-none fixed inset-0 z-0">
         <ShapeGrid
+          clickCascade={false}
           shape="square"
           direction="diagonal"
           lineColor="#e5e7eb"
           hoverColor="#bf1e1e"
           hoverFillColor="#ff6767"
           fillOpacity={0.15}
-          cellSize={40}
+          cellSize={60}
           speed={0.5}
           tiltX={0}
           tiltY={0}
@@ -54,10 +57,13 @@ function App() {
           <Route path="/work" element={<Work />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/playground" element={<Playground />} />
-          {/* Fallback: path yang tidak dikenal dikembalikan ke Home */}
-          <Route path="*" element={<Home />} />
+          {/* Fallback: path yang tidak dikenal menampilkan halaman 404 */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
+
+      {/* Footer global muncul di semua halaman */}
+      <Footer />
 
       <Ruler position="bottom" className="z-40 transition-opacity duration-150" />
     </div>

@@ -4,7 +4,7 @@
  */
 export default function ResumeCard() {
   return (
-    <div className="absolute bottom-[20%] right-5 z-30 flex flex-col items-center sm:bottom-[22%] sm:right-[22%]">
+    <div className="absolute bottom-[3rem] left-1/2 z-30 flex -translate-x-1/2 flex-col items-center lg:bottom-[6rem] lg:left-auto lg:translate-x-0 lg:right-[6rem]">
       <div className="relative flex rotate-[4deg] items-center gap-2 rounded-[9px] border-2 border-[#171638] bg-white px-2.5 py-2 shadow-[3px_5px_0_#171638] sm:gap-2.5 sm:px-3 sm:py-2.5">
         <span className="rounded-[4px] bg-[#f04e43] px-1 py-0.5 font-jetbrains text-[9px] font-bold leading-none text-white sm:text-[10px]">
           PDF
@@ -12,7 +12,7 @@ export default function ResumeCard() {
         <span className="font-jetbrains text-[15px] font-bold tracking-[0.08em] text-[#171638] sm:text-[17px]">
           resume
         </span>
-        <span className="grid size-7 place-items-center rounded-[6px] border border-[#171638] bg-[#18c7e8] text-[#171638] sm:size-8">
+        <span className="grid size-7 place-items-center rounded-[6px] border border-[#171638] bg-[#f04e43] text-white sm:size-8">
           <svg
             aria-hidden="true"
             className="size-4 sm:size-[18px]"
@@ -39,7 +39,7 @@ export default function ResumeCard() {
         </svg>
       </div>
 
-      <span className="just-me-again-down-here-regular mt-2 -rotate-[3deg] text-[18px] leading-none text-[#171638] sm:text-[20px]">
+      <span className="just-me-again-down-here-regular mt-2 rotate-[4deg] text-[18px] leading-none text-[#171638] sm:text-[20px]">
         one page, no fluff
       </span>
     </div>

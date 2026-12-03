@@ -1353,7 +1353,15 @@ const Lanyard = ({
       body.angular.addScaledVector(up, FLIP_SPIN * direction);
     };
 
+    // Container Lanyard di-mobile disembunyikan via `hidden lg:block` (display:none).
+    // Meskipun komponen tetap mount dan listener dipasang di `window`, saat container
+    // tidak terlihat kita harus mengabaikan semua event pointer/touch agar tidak
+    // memblokir scroll halaman (touchstart preventDefault) atau mencuri klik dari
+    // elemen lain seperti tombol menu navbar (pointerdown preventDefault).
+    const isContainerVisible = () => container.getClientRects().length > 0;
+
     const onPointerDown = (event: PointerEvent) => {
+      if (!isContainerVisible()) return;
       // Jangan mengambil pointer dari elemen overlay di atas canvas Lanyard pada
       // halaman Home: handle resize wordmark dan sticker "2026" yang bisa di-drag.
       if (
@@ -1380,6 +1388,7 @@ const Lanyard = ({
     };
 
     const onPointerMove = (event: PointerEvent) => {
+      if (!isContainerVisible()) return;
       if (!settingsRef.current!.interactive) return;
       toPointer(event);
       if (sim.grab) {
@@ -1394,6 +1403,7 @@ const Lanyard = ({
     };
 
     const onPointerUp = (event: PointerEvent) => {
+      if (!isContainerVisible()) return;
       if (!sim.grab) return;
       sim.grab = null;
       if (press && event.type === 'pointerup' && performance.now() - press.time < 450) flip(press.point);
@@ -1404,6 +1414,7 @@ const Lanyard = ({
     };
 
     const onTouchStart = (event: TouchEvent) => {
+      if (!isContainerVisible()) return;
       if (!settingsRef.current!.interactive || event.touches.length !== 1) return;
       toPointer(event.touches[0]);
       if (pickCard()) event.preventDefault();
