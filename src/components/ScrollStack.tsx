@@ -1,4 +1,12 @@
-import { Children, Fragment, isValidElement, useLayoutEffect, useRef } from 'react';
+import {
+  Children,
+  Fragment,
+  forwardRef,
+  isValidElement,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
 import './ScrollStack.css';
@@ -99,6 +107,12 @@ interface ScrollStackProps {
   onStackComplete?: () => void;
 }
 
+/** API imperatif: memungkinkan pemanggil menggeser scroll ke kartu tertentu. */
+export interface ScrollStackHandle {
+  /** Geser halaman/container agar kartu ke-`index` mendarat di depan tumpukan. */
+  scrollToIndex: (index: number) => void;
+}
+
 /** Snapshot props yang dibaca engine animasi (agar tidak re-create tiap render). */
 interface ScrollStackSettings {
   itemDistance: number;
@@ -116,7 +130,7 @@ interface ScrollStackSettings {
   onStackComplete?: () => void;
 }
 
-const ScrollStack = ({
+const ScrollStack = forwardRef<ScrollStackHandle, ScrollStackProps>(({
   children,
   className = '',
   itemDistance = 100,
@@ -133,10 +147,21 @@ const ScrollStack = ({
   snap = false,
   useWindowScroll = false,
   onStackComplete,
-}: ScrollStackProps) => {
+}, ref) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const apiRef = useRef<ScrollStackHandle | null>(null);
+
+  // Teruskan API imperatif dari engine animasi (di-set di dalam effect).
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToIndex: (index: number) => apiRef.current?.scrollToIndex(index),
+    }),
+    [],
+  );
+
   const settingsRef = useRef<ScrollStackSettings | null>(null);
   const scheduleRef = useRef<(() => void) | null>(null);
   const items = Children.toArray(children);
@@ -380,6 +405,15 @@ const ScrollStack = ({
       settleSoon();
     };
 
+    // API imperatif: lompat ke kartu ke-`index` (points dibaca live saat dipanggil).
+    apiRef.current = {
+      scrollToIndex: (index: number) => {
+        if (!points.length) return;
+        const i = Math.min(Math.max(index, 0), points.length - 1);
+        glideTo(points[i]);
+      },
+    };
+
     const observer = new ResizeObserver(schedule);
     observer.observe(root);
     observer.observe(inner);
@@ -404,6 +438,7 @@ const ScrollStack = ({
       window.removeEventListener('pointercancel', onRelease);
       window.removeEventListener('resize', schedule);
       scheduleRef.current = null;
+      apiRef.current = null;
     };
   }, [useWindowScroll]);
 
@@ -441,6 +476,8 @@ const ScrollStack = ({
       </div>
     </div>
   );
-};
+});
+
+ScrollStack.displayName = 'ScrollStack';
 
 export default ScrollStack;

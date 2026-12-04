@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 
 import CustomCursor from "./components/CustomCursor";
 import Footer from "./components/Footer";
@@ -20,6 +20,12 @@ import Work from "./pages/Work";
  * paling bawah, menggantikan background `.bg-grid` sebelumnya.
  */
 function App() {
+  const { pathname } = useLocation();
+  // Footer & ruler bawah disembunyikan di halaman Contact agar halaman muat
+  // dalam 1 viewport tanpa scroll.
+  const showFooter = pathname !== "/contact";
+  const showBottomRuler = pathname !== "/contact";
+
   return (
     <div className="relative flex min-h-svh flex-col bg-white">
       {/* Background grid: menyala di dekat kursor dan ikut melayang.
@@ -62,10 +68,13 @@ function App() {
         </Routes>
       </main>
 
-      {/* Footer global muncul di semua halaman */}
-      <Footer />
+      {/* Footer global muncul di semua halaman kecuali Contact */}
+      {showFooter && <Footer />}
 
-      <Ruler position="bottom" className="z-40 transition-opacity duration-150" />
+      {/* Ruler bawah hanya tampil di halaman selain Contact */}
+      {showBottomRuler && (
+        <Ruler position="bottom" className="z-40 transition-opacity duration-150" />
+      )}
     </div>
   );
 }

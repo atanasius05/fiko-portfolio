@@ -851,13 +851,6 @@ const renderItem = (item: FolderItem | ReactNode, index = 0): ReactNode => {
   if (typeof item === 'string' || typeof item === 'number') return <DocumentCard title={String(item)} />;
   if (item && typeof item === 'object') {
     const obj = item as FolderItemImage & FolderItemContent & FolderItemBase;
-    if (obj.image) {
-      return (
-        <div className="folder-photo">
-          <img src={obj.image} alt={obj.alt ?? obj.title ?? ''} draggable={false} />
-        </div>
-      );
-    }
     if (obj.content) return obj.content;
     return (
       <DocumentCard

@@ -1,13 +1,84 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import portraitFront from "../assets/left.jpg";
 import portraitBack from "../assets/right.jpg";
+
+/* ------------------------------------------------------------------ */
+/* Ikon untuk tiap item nav vertikal.                                 */
+/* Menggunakan `currentColor` agar otomatis ikut warna aktif.          */
+/* ------------------------------------------------------------------ */
+
+/** Bio: bunga asterisk/gear 8 kelopak. */
+function BioIcon() {
+  return (
+    <svg viewBox="0 0 32 32" className="size-6" fill="currentColor" aria-hidden="true">
+      <path d="M16 13.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Zm0-8.6a2.5 2.5 0 0 0-1.9 4.1 8 8 0 0 1 3.8 0A2.5 2.5 0 0 0 16 4.6Zm11.4 5.4a2.5 2.5 0 0 0-4.1-1.9 8 8 0 0 1 0 3.8 2.5 2.5 0 0 0 4.1-1.9ZM27.4 22a2.5 2.5 0 0 0-1.9-4.1 8 8 0 0 1 0 3.8A2.5 2.5 0 0 0 27.4 22ZM16 27.4a2.5 2.5 0 0 0 1.9-4.1 8 8 0 0 1-3.8 0A2.5 2.5 0 0 0 16 27.4ZM4.6 22a2.5 2.5 0 0 0 4.1-1.9 8 8 0 0 1 0-3.8A2.5 2.5 0 0 0 4.6 22ZM10.7 9.9A2.5 2.5 0 0 0 8.8 7.8a2.5 2.5 0 0 0-1.9 4.1 8 8 0 0 1 3.8-2ZM16 13.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z" />
+    </svg>
+  );
+}
+
+/** Work: bintang kilau 4 titik (sparkle). */
+function WorkIcon() {
+  return (
+    <svg viewBox="0 0 32 32" className="size-6" fill="currentColor" aria-hidden="true">
+      <path d="M16 3.5l2.5 7.5 7.5 2.5-7.5 2.5L16 23.5l-2.5-7.5L6 13.5l7.5-2.5L16 3.5Z" />
+    </svg>
+  );
+}
+
+/** Skills: dua kotak saling tumpang tindih. */
+function SkillsIcon() {
+  return (
+    <svg viewBox="0 0 32 32" className="size-6" fill="none" aria-hidden="true">
+      <rect x="4" y="4" width="16" height="16" rx="2.5" fill="currentColor" />
+      <rect x="12" y="12" width="16" height="16" rx="2.5" fill="currentColor" fillOpacity="0.55" />
+    </svg>
+  );
+}
+
+/** Daftar section di halaman About, dipakai oleh navigasi vertikal di kiri. */
+const SECTION_NAV: { id: string; label: string; icon: ReactNode }[] = [
+  { id: "about-main-bio", label: "Bio", icon: <BioIcon /> },
+  { id: "about-experience", label: "Work", icon: <WorkIcon /> },
+  { id: "about-skills", label: "Skills", icon: <SkillsIcon /> },
+];
 
 /**
  * Halaman ABOUT — profil singkat (route "/about").
  */
 export default function About() {
   const [photoFlipped, setPhotoFlipped] = useState(false);
+  const [activeSection, setActiveSection] = useState(SECTION_NAV[0].id);
+
+  // Tandai section yang sedang berada di tengah viewport sebagai aktif.
+  useEffect(() => {
+    const targets = SECTION_NAV.map((section) => document.getElementById(section.id)).filter(
+      (el): el is HTMLElement => el !== null,
+    );
+    if (!targets.length) return undefined;
+
+    const inView = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) inView.add(entry.target.id);
+          else inView.delete(entry.target.id);
+        });
+        const current = SECTION_NAV.find((section) => inView.has(section.id));
+        if (current) setActiveSection(current.id);
+      },
+      // Pita tipis di tengah viewport: section yang melewatinya dianggap aktif.
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
+
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const facts = [
     { label: "Practice", value: "Fullstack development & UI/UX design", color: "bg-sky-400" },
@@ -137,7 +208,51 @@ export default function About() {
       className="relative z-10 px-4 py-10 text-black sm:px-8 lg:py-12"
       style={{ fontFamily: '"Bricolage Grotesque", sans-serif' }}
     >
-      <div className="relative mx-auto max-w-[1000px] border border-rose-500 bg-white/90 px-5 pb-8 pt-10 sm:px-8 sm:pb-10 sm:pt-12 lg:min-h-[720px] lg:px-10 lg:pb-12">
+      {/* Navigasi vertikal section di kiri-tengah viewport.
+          Gaya: container putih berbentuk pill, tiap item = ikon + label,
+          item aktif diberi kotak hitam dengan teks/ikon putih. */}
+      <nav
+        aria-label="About page sections"
+        className="pointer-events-none fixed left-5 top-1/2 z-30 hidden -translate-y-1/2 lg:block xl:left-8"
+      >
+        <ul className="pointer-events-auto flex flex-col items-center gap-3 rounded-2xl bg-white px-2.5 py-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+          {SECTION_NAV.map((section) => {
+            const active = activeSection === section.id;
+            return (
+              <li key={section.id}>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection(section.id)}
+                  aria-current={active ? "true" : undefined}
+                  className={`flex w-[60px] flex-col items-center gap-1 rounded-xl px-2 py-2.5 transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500 ${
+                    active ? "bg-black" : "hover:bg-neutral-100"
+                  }`}
+                >
+                  <span
+                    className={`block transition-colors duration-200 ${
+                      active ? "text-white" : "text-black"
+                    }`}
+                  >
+                    {section.icon}
+                  </span>
+                  <span
+                    className={`font-jetbrains text-[10px] font-bold uppercase tracking-[0.14em] transition-colors duration-200 ${
+                      active ? "text-white" : "text-black"
+                    }`}
+                  >
+                    {section.label}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <div
+        id="about-main-bio"
+        className="relative mx-auto max-w-[1000px] scroll-mt-28 border border-rose-500 bg-white/90 px-5 pb-8 pt-10 sm:px-8 sm:pb-10 sm:pt-12 lg:min-h-[720px] lg:px-10 lg:pb-12"
+      >
         <span className="absolute -top-7 left-0 bg-rose-500 px-2 py-1 font-jetbrains text-[11px] uppercase tracking-[0.12em]">
           Main bio
         </span>
@@ -285,7 +400,10 @@ export default function About() {
       </div>
 
       {/* Kotak EXPERIENCE & EDUCATION di bawah Main Bio */}
-      <div className="relative mx-auto mt-16 max-w-[1000px] border border-rose-500 bg-white/90 px-5 pb-10 pt-10 sm:px-8 lg:px-10">
+      <div
+        id="about-experience"
+        className="relative mx-auto mt-16 max-w-[1000px] scroll-mt-28 border border-rose-500 bg-white/90 px-5 pb-10 pt-10 sm:px-8 lg:px-10"
+      >
         <span className="absolute -top-7 left-0 bg-rose-500 px-2 py-1 font-jetbrains text-[11px] uppercase tracking-[0.12em] text-white">
           Experience &amp; Education
         </span>
@@ -441,7 +559,10 @@ export default function About() {
       </div>
 
       {/* Kotak SKILLS & TOOLS di bawah Experience & Education */}
-      <div className="relative mx-auto mt-16 max-w-[1000px] border border-rose-500 bg-white/90 px-5 pb-10 pt-10 sm:px-8 lg:px-10">
+      <div
+        id="about-skills"
+        className="relative mx-auto mt-16 max-w-[1000px] scroll-mt-28 border border-rose-500 bg-white/90 px-5 pb-10 pt-10 sm:px-8 lg:px-10"
+      >
         <span className="absolute -top-7 left-0 bg-rose-500 px-2 py-1 font-jetbrains text-[11px] uppercase tracking-[0.12em] text-white">
           Skills &amp; Tools
         </span>

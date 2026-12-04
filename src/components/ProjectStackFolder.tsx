@@ -1,6 +1,9 @@
-import ScrollStack, { ScrollStackItem } from "./ScrollStack";
-import CircularText from "./CircularText";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+
+import ScrollStack, { ScrollStackItem } from "./ScrollStack";
+import type { ScrollStackHandle } from "./ScrollStack";
+import ProjectCard from "./ProjectCard";
 
 import { projects } from "./projectData";
 import "./ProjectStackFolder.css";
@@ -10,6 +13,29 @@ import "./ProjectStackFolder.css";
  * dengan animasi ScrollStack saat halaman digulir.
  */
 export default function ProjectStackFolder() {
+  // Judul proyek yang gambarnya sedang di-zoom (null = tidak ada).
+  const [zoomed, setZoomed] = useState<string | null>(null);
+  const zoomedRef = useRef<HTMLElement | null>(null);
+  // API ScrollStack untuk melompat ke kartu saat tab folder diklik.
+  const stackRef = useRef<ScrollStackHandle | null>(null);
+
+  // Escape atau klik di luar gambar menutup zoom.
+  useEffect(() => {
+    if (!zoomed) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setZoomed(null);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!zoomedRef.current?.contains(event.target as Node)) setZoomed(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [zoomed]);
+
   return (
     <section className="project-stack-section relative z-10 w-full px-4 py-20 sm:px-8 lg:py-28">
       <div className="project-stack-section__intro mx-auto mb-12 max-w-3xl text-center">
@@ -34,6 +60,7 @@ export default function ProjectStackFolder() {
       </div>
 
       <ScrollStack
+        ref={stackRef}
         className="project-stack-scroll mx-auto max-w-[1440px]"
         useWindowScroll
         itemDistance={200}
@@ -51,119 +78,26 @@ export default function ProjectStackFolder() {
             "--tab-index": index,
             "--tab-count": projects.length,
           } as CSSProperties;
-          const projectNumber = String(index + 1).padStart(2, "0");
 
           return (
             <ScrollStackItem
               key={project.title}
-              itemClassName="project-stack__panel project-stack__card"
+              itemClassName={`project-stack__panel project-stack__card${
+                project.image ? " project-stack__card--preview" : ""
+              }`}
               style={projectStyle}
             >
-              {/* Layer dekoratif lingkaran di-clip ke batas kartu (overflow:hidden),
-                  sehingga tidak bocor keluar halaman. Tab folder tetap bisa
-                  menonjol ke atas karena berada di luar wrapper ini. */}
-              <div className="project-stack__bg" aria-hidden="true" />
-
-              <div
-                className="project-stack__folder-tab"
-                aria-hidden="true"
-                style={{ "--tab-index": index, "--tab-count": projects.length } as CSSProperties}
-              >
-                <span>{projectNumber}</span>
-                <span>{project.title}</span>
-              </div>
-
-              <div role="group" aria-label={`${projectNumber} ${project.title}`}>
-                <header className="project-stack__header">
-                  <div>
-                    <p className="project-stack__eyebrow">
-                      {project.date} <span>·</span> {project.category}
-                    </p>
-                    <h3 className="project-stack__title">
-                      <span>{projectNumber}</span>
-                      {project.title}
-                    </h3>
-                  </div>
-                  <div className="project-stack__tags" aria-label="Project tags">
-                    {project.tags.map((tag) => (
-                      <span className="project-stack__tag" key={tag}>
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </header>
-
-                <div className="project-stack__stage">
-                  <aside className="project-stack__note project-stack__note--left">
-                    <span className="project-stack__note-kicker">01 / THE FOCUS</span>
-                    <strong>Made around people.</strong>
-                    <p>Clear steps, thoughtful details, and less friction from the first interaction.</p>
-                  </aside>
-
-                  {/* <div
-                    className="project-stack__mockup"
-                    aria-label={`${project.title} interface preview`}
-                  >
-                    <div className="project-stack__mockup-bar">
-                      <span className="project-stack__mockup-dots"><i /><i /><i /></span>
-                      <span>{project.category.toUpperCase()}</span>
-                      <span className="project-stack__mockup-status">LIVE PREVIEW</span>
-                    </div>
-                    <div className="project-stack__mockup-body">
-                      <div className="project-stack__mockup-sidebar">
-                        <span className="project-stack__mockup-logo" />
-                        <i /><i /><i /><i />
-                      </div>
-                      <div className="project-stack__mockup-content">
-                        <div className="project-stack__mockup-topline">
-                          <span />
-                          <span />
-                        </div>
-                        <div className="project-stack__mockup-heading">
-                          <span />
-                          <span />
-                          <span />
-                        </div>
-                        <div className="project-stack__mockup-cards">
-                          <div><span /><b /><i /></div>
-                          <div><span /><b /><i /></div>
-                          <div><span /><b /><i /></div>
-                        </div>
-                        <div className="project-stack__mockup-chart">
-                          <div className="project-stack__chart-labels"><i /><i /><i /></div>
-                          <div className="project-stack__chart-bars">
-                            {[42, 68, 51, 83, 60, 92, 72].map((height, barIndex) => (
-                              <i key={barIndex} style={{ height: `${height}%` }} />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div> */}
-
-                  <aside className="project-stack__note project-stack__note--right">
-                    <span className="project-stack__note-kicker">02 / THE APPROACH</span>
-                    <strong>Useful by design.</strong>
-                    <p>{project.description} — shaped into a coherent, easy-to-use experience.</p>
-                  </aside>
-                </div>
-
-                <footer className="project-stack__footer">
-                  <p>{project.summary}</p>
-                  <div className="project-stack__stamp" aria-hidden="true">
-                    <CircularText
-                      text="WEB VIEW · WEB VIEW · "
-                      spinDuration={20}
-                      size={80}
-                      fontSize={11}
-                      fontWeight={900}
-                      color="var(--project-ink)"
-                    >
-                      <span className="project-stack__stamp-arrow">↗</span>
-                    </CircularText>
-                  </div>
-                </footer>
-              </div>
+              <ProjectCard
+                project={project}
+                index={index}
+                total={projects.length}
+                zoomed={zoomed === project.title}
+                zoomedRef={zoomedRef}
+                onToggleZoom={() =>
+                  setZoomed((current) => (current === project.title ? null : project.title))
+                }
+                onTabClick={() => stackRef.current?.scrollToIndex(index)}
+              />
             </ScrollStackItem>
           );
         })}
