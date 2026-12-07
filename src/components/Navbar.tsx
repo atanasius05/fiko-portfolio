@@ -7,7 +7,6 @@ import asteriskSvg from "../assets/asterisk.svg";
 import bowtieSvg from "../assets/bowtie.svg";
 import stairsSvg from "../assets/stairs.svg";
 import heartSvg from "../assets/heart.svg";
-import faceSvg from "../assets/face.jpg";
 
 type NavItem = {
   id: string;
@@ -212,15 +211,15 @@ export default function Navbar({
         className="flex h-12 items-stretch justify-between px-4 sm:px-8 lg:pl-14 lg:pr-16"
         aria-label="Main"
       >
-        {/* Kiri: avatar (+ menu di desktop) */}
+        {/* Kiri: logo teks AFP (+ menu di desktop) */}
         <div className="flex items-stretch">
           <NavLink
             to="/"
-            className="flex items-center lg:mr-6"
+            className="afp-logo flex items-center lg:mr-6"
             aria-label="Beranda"
             onClick={closeMenu}
           >
-            <img src={faceSvg} alt="" className="h-9 w-9" />
+            AFP<span className="text-red-600">.</span>
           </NavLink>
 
           <ul className="hidden items-stretch lg:flex">

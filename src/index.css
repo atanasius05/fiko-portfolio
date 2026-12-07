@@ -53,6 +53,16 @@
     "wdth" 100;
 }
 
+/* Wordmark "AFP." di kiri navbar: Bricolage Grotesque tebal, titiknya merah-600. */
+.afp-logo {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 800;
+  font-size: 1.375rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
 
 /* Layout dasar aplikasi: kolom penuh tinggi agar header dan konten tersusun rapi */
 #root {
