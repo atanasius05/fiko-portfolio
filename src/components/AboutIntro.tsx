@@ -18,14 +18,14 @@ const interDisplay: CSSProperties = {
 
 /**
  * Posisi 4 handle di sudut frame "what's up".
- * Offset -7px = setengah ukuran handle (6px) + setengah tebal garis (1px)
+ * Offset -13px = setengah ukuran handle (24px) + setengah tebal garis (2px bagian dalam)
  * supaya titik tengah handle pas berada di garis frame.
  */
 const handlePositions = [
-  "-left-[7px] -top-[7px]",
-  "-right-[7px] -top-[7px]",
-  "-bottom-[7px] -left-[7px]",
-  "-bottom-[7px] -right-[7px]",
+  "-left-[13px] -top-[13px]",
+  "-right-[13px] -top-[13px]",
+  "-bottom-[13px] -left-[13px]",
+  "-bottom-[13px] -right-[13px]",
 ];
 
 /* ------------------------------------------------------------------ */
@@ -149,15 +149,15 @@ const skillRows = [skills.slice(0, 2), skills.slice(2)];
 export default function AboutIntro() {
   return (
     <section
-      className="relative z-10 flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden px-4 py-20 text-black sm:px-8"
+      className="relative z-10 flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden px-8 py-20 text-black sm:px-16"
       style={interDisplay}
     >
       {/* Frame "what's up" bergaya kotak transformasi Photoshop:
           garis hitam tebal (2px) + handle kotak di keempat sudut. */}
-      <div className="relative mb-10 border-1 border-red-400 px-6 py-2 sm:px-8 sm:py-3">
+      <div className="relative mb-20 border-1 border-red-400 px-12 py-4 sm:px-16 sm:py-6">
         {/* Teks ini memakai font Flux (wordmark), bukan Inter Display bawaan section. */}
         <span
-          className="text-4xl font-semibold tracking-wide text-black sm:text-4xl"
+          className="text-4xl font-semibold tracking-wide text-black sm:text-5xl"
           style={{ fontFamily: '"Flux", sans-serif', fontWeight: 900 }}
         >
           WHAT&apos;S UP
@@ -167,20 +167,20 @@ export default function AboutIntro() {
           <span
             key={position}
             aria-hidden="true"
-            className={`pointer-events-none absolute size-3 border-2 border-red-600 bg-white ${position}`}
+            className={`pointer-events-none absolute size-4 border-2 border-red-600 bg-white ${position}`}
           />
         ))}
       </div>
 
       {/* Konten utama: teks pengantar di tengah */}
-      <div className="relative flex w-full max-w-6xl items-center justify-center gap-4 sm:gap-10">
-        <div className="hidden w-[140px] shrink-0 -rotate-6 bg-white p-2 shadow-lg sm:block sm:w-[170px]">
+      <div className="relative flex w-full max-w-[1680px] items-center justify-center gap-8 sm:gap-20">
+        <div className="hidden w-[280px] shrink-0 -rotate-6 bg-white p-4 shadow-lg sm:block sm:w-[300px]">
           <img
             src={faceImg}
             alt="Foto polaroid 2026"
-            className="h-[140px] w-full object-cover sm:h-[170px]"
+            className="h-[280px] w-full object-cover sm:h-[300px]"
           />
-          <p className="caveat-font mt-1 text-center text-lg text-black">2026</p>
+          <p className="caveat-font mt-2 text-center text-2xl text-black">2026</p>
         </div>
        
 
@@ -190,7 +190,7 @@ export default function AboutIntro() {
             (lihat ScrambledText.css). Komponen ScrollReveal (animasi ikut scroll)
             tidak dihapus, masih ada di src/components/ScrollReveal.tsx. */}
         <ScrambledText
-          className="max-w-[786px] text-center text-2xl font-medium leading-[1.35] tracking-tight text-black sm:text-4xl sm:leading-[1.15] md:text-5xl"
+          className="max-w-[1000px] text-center text-[clamp(2.25rem,4vw,4rem)] font-medium leading-[1.1] tracking-tight text-black"
           effect="magnify"
           radius={80}
           strength={0.5}
@@ -208,28 +208,28 @@ export default function AboutIntro() {
         </ScrambledText>
 
         {/* Polaroid kanan — disembunyikan sementara */}
-        <div className="hidden w-[140px] shrink-0 rotate-6 bg-white p-2 shadow-lg sm:block sm:w-[170px]">
+        <div className="hidden w-[280px] shrink-0 rotate-6 bg-white p-4 shadow-lg sm:block sm:w-[300px]">
           <img
             src={faceImg2}
             alt="Foto polaroid workspace"
-            className="h-[140px] w-full object-cover sm:h-[170px]"
+            className="h-[280px] w-full object-cover sm:h-[300px]"
           />
-          <p className="caveat-font mt-1 text-center text-lg text-black">2026</p>
+          <p className="caveat-font mt-2 text-center text-2xl text-black">2026</p>
         </div>
        
       </div>
 
       {/* Label skill di bawah: 2 baris, tiap skill = blok label + tile ikon persegi */}
-      <div className="mt-12 flex flex-col items-center gap-3">
+      <div className="mt-16 flex flex-col items-center gap-6">
         {skillRows.map((row, rowIndex) => (
           <div
             key={rowIndex}
-            className="flex flex-wrap items-center justify-center gap-x-3 gap-y-3"
+            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-6"
           >
             {row.map((skill) => (
-              <div key={skill.label} className="flex h-10 items-stretch gap-1.5 sm:h-12">
+              <div key={skill.label} className="flex h-20 items-stretch gap-3 sm:h-18">
                 <span
-                  className="flex items-center px-3 text-lg font-medium tracking-tight sm:px-4 sm:text-[32px]"
+                  className="flex items-center px-3 text-2xl font-medium tracking-tight sm:px-8 sm:text-[40px]"
                   style={{ backgroundColor: skill.bg, color: skill.fg }}
                 >
                   {skill.label}

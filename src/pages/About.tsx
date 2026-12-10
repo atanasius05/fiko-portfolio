@@ -1,84 +1,13 @@
-import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import { useState } from "react";
 
 import portraitFront from "../assets/left.jpg";
 import portraitBack from "../assets/right.jpg";
-
-/* ------------------------------------------------------------------ */
-/* Ikon untuk tiap item nav vertikal.                                 */
-/* Menggunakan `currentColor` agar otomatis ikut warna aktif.          */
-/* ------------------------------------------------------------------ */
-
-/** Bio: bunga asterisk/gear 8 kelopak. */
-function BioIcon() {
-  return (
-    <svg viewBox="0 0 32 32" className="size-6" fill="currentColor" aria-hidden="true">
-      <path d="M16 13.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Zm0-8.6a2.5 2.5 0 0 0-1.9 4.1 8 8 0 0 1 3.8 0A2.5 2.5 0 0 0 16 4.6Zm11.4 5.4a2.5 2.5 0 0 0-4.1-1.9 8 8 0 0 1 0 3.8 2.5 2.5 0 0 0 4.1-1.9ZM27.4 22a2.5 2.5 0 0 0-1.9-4.1 8 8 0 0 1 0 3.8A2.5 2.5 0 0 0 27.4 22ZM16 27.4a2.5 2.5 0 0 0 1.9-4.1 8 8 0 0 1-3.8 0A2.5 2.5 0 0 0 16 27.4ZM4.6 22a2.5 2.5 0 0 0 4.1-1.9 8 8 0 0 1 0-3.8A2.5 2.5 0 0 0 4.6 22ZM10.7 9.9A2.5 2.5 0 0 0 8.8 7.8a2.5 2.5 0 0 0-1.9 4.1 8 8 0 0 1 3.8-2ZM16 13.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z" />
-    </svg>
-  );
-}
-
-/** Work: bintang kilau 4 titik (sparkle). */
-function WorkIcon() {
-  return (
-    <svg viewBox="0 0 32 32" className="size-6" fill="currentColor" aria-hidden="true">
-      <path d="M16 3.5l2.5 7.5 7.5 2.5-7.5 2.5L16 23.5l-2.5-7.5L6 13.5l7.5-2.5L16 3.5Z" />
-    </svg>
-  );
-}
-
-/** Skills: dua kotak saling tumpang tindih. */
-function SkillsIcon() {
-  return (
-    <svg viewBox="0 0 32 32" className="size-6" fill="none" aria-hidden="true">
-      <rect x="4" y="4" width="16" height="16" rx="2.5" fill="currentColor" />
-      <rect x="12" y="12" width="16" height="16" rx="2.5" fill="currentColor" fillOpacity="0.55" />
-    </svg>
-  );
-}
-
-/** Daftar section di halaman About, dipakai oleh navigasi vertikal di kiri. */
-const SECTION_NAV: { id: string; label: string; icon: ReactNode }[] = [
-  { id: "about-main-bio", label: "Bio", icon: <BioIcon /> },
-  { id: "about-experience", label: "Work", icon: <WorkIcon /> },
-  { id: "about-skills", label: "Skills", icon: <SkillsIcon /> },
-];
 
 /**
  * Halaman ABOUT — profil singkat (route "/about").
  */
 export default function About() {
   const [photoFlipped, setPhotoFlipped] = useState(false);
-  const [activeSection, setActiveSection] = useState(SECTION_NAV[0].id);
-
-  // Tandai section yang sedang berada di tengah viewport sebagai aktif.
-  useEffect(() => {
-    const targets = SECTION_NAV.map((section) => document.getElementById(section.id)).filter(
-      (el): el is HTMLElement => el !== null,
-    );
-    if (!targets.length) return undefined;
-
-    const inView = new Set<string>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) inView.add(entry.target.id);
-          else inView.delete(entry.target.id);
-        });
-        const current = SECTION_NAV.find((section) => inView.has(section.id));
-        if (current) setActiveSection(current.id);
-      },
-      // Pita tipis di tengah viewport: section yang melewatinya dianggap aktif.
-      { rootMargin: "-45% 0px -45% 0px" },
-    );
-
-    targets.forEach((target) => observer.observe(target));
-    return () => observer.disconnect();
-  }, []);
-
-  const scrollToSection = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
 
   const facts = [
     { label: "Practice", value: "Fullstack development & UI/UX design", color: "bg-sky-400" },
@@ -91,42 +20,58 @@ export default function About() {
   /** Data pengalaman kerja untuk timeline di bawah kotak Main Bio. */
   const experiences = [
     {
-      company: "Freelance",
-      role: "Fullstack Developer & UI/UX Designer",
+      company: "PT Komuri GeekGarden Indonesia",
+      role: "UI/UX Designer",
+      location: "On-site · Yogyakarta, Indonesia",
+      period: "September 2026 — Current",
+      icon: "GG",
+      iconBg: "bg-yellow-400",
+      highlights: [
+        "Contributed to end-to-end UI/UX design for web and mobile products, from requirement discovery and user flows to wireframes, high-fidelity prototypes, and developer-ready handoff files in Figma.",
+        "Built a reusable component library of 100+ components (typography, color, spacing, and layout), cutting design time for new screens by about 40%.",
+        "Designed user-centered interfaces grounded in user personas and user needs, mapping each feature and interaction to the goals, pain points, and behaviors of target users.",
+        "Collaborated with developers, System Analysts, and project managers to ensure design feasibility, clarify edge cases, and support accurate implementation.",
+      ],
+    },
+    {
+      company: "Freelance Developer",
+      role: "Product Engineer, Mobile Developer and UI/UX Designer",
       location: "Remote · Indonesia",
-      period: "2023 — Current",
-      icon: "F",
-      iconBg: "bg-amber-400",
-      highlights: [
-        "Built end-to-end web apps from requirement gathering, UI design, to deployment and maintenance.",
-        "Designed and shipped interactive interfaces focusing on usability, task flows, and visual consistency.",
-        "Collaborated with clients to scope product problems, prioritise features, and ship independently.",
-      ],
-    },
-    {
-      company: "Internal Projects",
-      role: "Frontend Developer",
-      location: "Jakarta, Indonesia",
-      period: "2022 — 2023",
-      icon: "P",
-      iconBg: "bg-rose-400",
-      highlights: [
-        "Developed responsive web pages and reusable components with React and TypeScript.",
-        "Translated Figma designs into pixel-perfect, accessible user interfaces.",
-        "Optimised page performance and cross-browser compatibility across devices.",
-      ],
-    },
-    {
-      company: "Campus & Community",
-      role: "UI/UX Designer & Developer",
-      location: "Indonesia",
-      period: "2021 — 2022",
-      icon: "C",
+      period: "August 2025 — September 2026",
+      icon: "FD",
       iconBg: "bg-emerald-400",
       highlights: [
-        "Designed brochures, posters, and digital creatives to keep brand communication consistent.",
-        "Built and maintained organisation websites, giving them a cohesive digital presence.",
-        "Led small team brainstorming and design review sessions, iterating on feedback.",
+        "Delivered 4 end-to-end projects (web dashboard, Android app, CMS, and company profile sites) independently, from requirement gathering and UI/UX design in Figma to deployment and client handover.",
+        "Built fullstack web applications with Laravel and React.js, including an admin dashboard and a hospital CMS that lets staff manage content without technical assistance.",
+        "Developed an Android app with content and exercise results synced to the backend through RESTful APIs.",
+        "Managed version control and collaboration using Git and GitHub across all projects.",
+      ],
+    },
+    {
+      company: "PT Digital Nusantara Adisolusi",
+      role: "Fullstack Developer",
+      location: "On-site · Yogyakarta, Indonesia",
+      period: "August 2025 — February 2026",
+      icon: "DNA",
+      iconBg: "bg-teal-400",
+      highlights: [
+        "Designed and built responsive web and mobile interfaces using Figma, React.js, and TypeScript across 3 production-grade platforms: Rumah Karya Vokasi LMS, MCMI-IV Dashboard, and Omni-Wallet, delivering 30+ screens and 35+ reusable components0.",
+        "Integrated 40+ RESTful API endpoints with custom React Hooks and implemented form validation with Zod and MUI, standardizing validation logic across all platforms and reducing code duplication by around 30%.",
+        "Collaborated with PMs, backend engineers, and QA through Git-based workflows on GitHub and GitLab, submitting 100+ commits and 50+ pull/merge requests with peer code reviews, and maintaining clean branching (feature, develop, main) for smooth releases.",
+      ],
+    },
+    {
+      company: "Kantor Sumber Daya Manusia - UAJY",
+      role: "Student Staff - Social Media & Graphic Designer",
+      location: "On-site · Yogyakarta, Indonesia",
+      period: "August 2024 — August 2025",
+      icon: "KSDM",
+      iconBg: "bg-blue-400",
+      highlights: [
+        "Managed and developed the official social media accounts of the HR Office, producing 80+ content pieces (feeds, stories, and reels) and growing Instagram reach by 30% and followers by 20% over 12 months.",
+        "Designed all graphic assets for the HR Office, including 60+ posters, infographics, banners, and internal announcements, using Adobe Photoshop, Illustrator, and Canva, while maintaining consistent visual branding across all channels.",
+        "Documented and published 20+ HR work programs (training, recruitment, and employee events) through photography, video, and social media coverage, supporting transparent internal communication.",
+        "Coordinated with HR staff and university stakeholders to meet publication deadlines, delivering content within 1-2 days of each event.",
       ],
     },
   ];
@@ -142,10 +87,9 @@ export default function About() {
         "Tailwind CSS",
         "HTML / CSS",
         "JavaScript",
-        "Responsive Design",
-        "Component Architecture",
-        "Performance Optimization",
+        "Flutter",
       ],
+      note: "Crafting fast, accessible, and responsive interfaces.",
     },
     {
       title: "Design & Prototyping",
@@ -158,47 +102,50 @@ export default function About() {
         "Prototyping",
         "Visual Design",
       ],
+      note: "Turning ideas into intuitive, user-centered designs.",
     },
     {
       title: "Backend & Tools",
       color: "text-violet-600",
       skills: [
         "Node.js",
+        "PHP",
         "REST API",
         "Git & GitHub",
-        "Vite",
+        "Laravel",
+        "Spring Boot",
         "Postman",
       ],
       note: "Building solid systems from database to deployment.",
     },
     {
-      title: "Media & 3D",
+      title: "Media",
       color: "text-violet-600",
       skills: [
         "Adobe Photoshop",
         "Adobe Illustrator",
-        "Blender",
-        "Three.js",
-        "Motion Design",
+        "Canva",
+        "Figma",
       ],
+      note: "Creating polished visual assets and brand materials.",
     },
   ];
 
   /** Data pendidikan untuk bagian di bawah Experience. */
   const education = [
     {
-      period: "2021 — 2025",
+      period: "2022 — 2026",
       degree: "Bachelor of Informatics Engineering",
-      school: "Universitas X · Indonesia",
+      school: "Universitas Atma Jaya Yogyakarta · Indonesia",
       highlights: [
         "Focused on software engineering, web development, and human-computer interaction.",
         "Built multiple fullstack projects as part of coursework and personal exploration.",
       ],
     },
     {
-      period: "School",
+      period: "2019 — 2022",
       degree: "Senior High School — Science Stream",
-      school: "",
+      school: "SMAK. Augustinus Kediri · Indonesia",
       score: "Graduated with honours",
     },
   ];
@@ -208,47 +155,6 @@ export default function About() {
       className="relative z-10 px-4 py-10 text-black sm:px-8 lg:py-12"
       style={{ fontFamily: '"Bricolage Grotesque", sans-serif' }}
     >
-      {/* Navigasi vertikal section di kiri-tengah viewport.
-          Gaya: container putih berbentuk pill, tiap item = ikon + label,
-          item aktif diberi kotak hitam dengan teks/ikon putih. */}
-      <nav
-        aria-label="About page sections"
-        className="pointer-events-none fixed left-5 top-1/2 z-30 hidden -translate-y-1/2 lg:block xl:left-8"
-      >
-        <ul className="pointer-events-auto flex flex-col items-center gap-3 rounded-2xl bg-white px-2.5 py-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
-          {SECTION_NAV.map((section) => {
-            const active = activeSection === section.id;
-            return (
-              <li key={section.id}>
-                <button
-                  type="button"
-                  onClick={() => scrollToSection(section.id)}
-                  aria-current={active ? "true" : undefined}
-                  className={`flex w-[60px] flex-col items-center gap-1 rounded-xl px-2 py-2.5 transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500 ${
-                    active ? "bg-black" : "hover:bg-neutral-100"
-                  }`}
-                >
-                  <span
-                    className={`block transition-colors duration-200 ${
-                      active ? "text-white" : "text-black"
-                    }`}
-                  >
-                    {section.icon}
-                  </span>
-                  <span
-                    className={`font-jetbrains text-[10px] font-bold uppercase tracking-[0.14em] transition-colors duration-200 ${
-                      active ? "text-white" : "text-black"
-                    }`}
-                  >
-                    {section.label}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-
       <div
         id="about-main-bio"
         className="relative mx-auto max-w-[1000px] scroll-mt-28 border border-rose-500 bg-white/90 px-5 pb-8 pt-10 sm:px-8 sm:pb-10 sm:pt-12 lg:min-h-[720px] lg:px-10 lg:pb-12"
@@ -336,9 +242,8 @@ export default function About() {
           <div className="flex flex-col items-center gap-5 lg:col-span-5 lg:pt-10">
             <div className="[perspective:1000px]">
               <div
-                className={`relative h-[320px] w-[min(60vw,230px)] transition-transform duration-700 [transform-style:preserve-3d] motion-reduce:transition-none ${
-                  photoFlipped ? "[transform:rotateY(180deg)]" : ""
-                }`}
+                className={`relative h-[320px] w-[min(60vw,230px)] transition-transform duration-700 [transform-style:preserve-3d] motion-reduce:transition-none ${photoFlipped ? "[transform:rotateY(180deg)]" : ""
+                  }`}
               >
                 <figure className="absolute inset-0 rotate-[-3deg] border border-neutral-200 bg-[#fbfaf6] p-2.5 pb-4 shadow-[0_12px_28px_rgba(0,0,0,0.1)] [backface-visibility:hidden]">
                   <img
