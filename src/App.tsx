@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 
 import CustomCursor from "./components/CustomCursor";
@@ -25,6 +26,11 @@ function App() {
   // dalam 1 viewport tanpa scroll.
   const showFooter = pathname !== "/contact";
   const showBottomRuler = pathname !== "/contact";
+
+  // Setiap berpindah halaman, posisi scroll dikembalikan ke paling atas.
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [pathname]);
 
   return (
     <div className="relative flex min-h-svh flex-col bg-white">
