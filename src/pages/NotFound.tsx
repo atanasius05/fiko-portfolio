@@ -12,10 +12,11 @@ import TechText from "../components/TechText";
 /**
  * Halaman 404 — dipakai sebagai fallback untuk path yang tidak dikenal.
  *
- * Tampilan sengaja meniru frame nama "FIKO" di Home: wordmark canvas
- * (TechText) dengan font Flux, garis putus-putus merah, frame Figma + handle
- * sudut, dan label monospace. Bedanya, frame di sini dibuat "hug content":
- * ukurannya mengikuti kotak tinta (ink) dari tulisan "404", bukan rasio tetap.
+ * Tampilan meniru wordmark nama "FIKO" di Home: wordmark canvas (TechText)
+ * dengan font Flux, garis putus-putus merah, frame Figma + handle sudut, dan
+ * label monospace. Frame memakai rasio tetap yang sama persis dengan frame
+ * nama di Home (lebar = fontSize × 2.4, aspek 2.8) supaya ukuran & gaya
+ * frame-nya konsisten.
  */
 
 /** Ukuran font wordmark (px) dan batasnya — sama seperti nama di Home. */
@@ -32,7 +33,7 @@ const FONT_SIZE_MAX = 520;
 const FIT_WIDTH = 0.9;
 const FIT_HEIGHT = 0.66;
 /** Sisakan sedikit ruang di dalam stage supaya frame tidak menyentuh tepi. */
-const STAGE_MARGIN_W = FIT_WIDTH - 0.02;
+const STAGE_MARGIN_W = FIT_WIDTH - 0.05;
 const STAGE_MARGIN_H = FIT_HEIGHT - 0.02;
 
 const FONT_WEIGHT = 600;
@@ -41,6 +42,23 @@ const LETTER_SPACING = -0.02;
 /** Rasio tinta "404" (lebar & tinggi per px font) sebagai cadangan sebelum terukur. */
 const INK_RATIO_W_FALLBACK = 1.47;
 const INK_RATIO_H_FALLBACK = 0.7;
+
+/**
+ * Rasio frame — mengikuti frame nama "FIKO" di Home: lebar minimal
+ * FRAME_W_RATIO × fontSize dengan aspek FRAME_ASPECT. Bila kotak tinta
+ * tulisannya lebih lebar/tinggi daripada itu, frame ikut melebar memakai
+ * padding relatif di bawah supaya tidak pernah lebih kecil dari tulisannya.
+ */
+const FRAME_W_RATIO = 2.4;
+const FRAME_ASPECT = 2.8;
+const FRAME_PAD_W = 0.15;
+const FRAME_PAD_H = 0.2;
+
+/** Ukuran frame (per px fontSize) yang diturunkan dari rasio tinta teks. */
+const frameRatio = (inkRatioW: number, inkRatioH: number) => ({
+  w: Math.max(inkRatioW * (1 + FRAME_PAD_W), FRAME_W_RATIO),
+  h: Math.max(inkRatioH * (1 + FRAME_PAD_H), FRAME_W_RATIO / FRAME_ASPECT),
+});
 
 type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
@@ -111,6 +129,10 @@ export default function NotFound() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stage, setStage] = useState({ w: 0, h: 0 });
 
+  // Ukuran frame sebenarnya (px), untuk label "W × H".
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const [frameSize, setFrameSize] = useState({ w: 0, h: 0 });
+
   const draggedRef = useRef(false);
 
   // Judul tab mengikuti halaman, dikembalikan lagi saat halaman ditinggalkan.
@@ -133,6 +155,19 @@ export default function NotFound() {
     return () => observer.disconnect();
   }, []);
 
+  // Ukuran frame (yang mengikuti rasio) untuk label "W × H".
+  useLayoutEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+
+    const update = () =>
+      setFrameSize({ w: Math.round(el.offsetWidth), h: Math.round(el.offsetHeight) });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // Rasio tinta terhadap ukuran font (praktis konstan, ±1.47 × 0.70 untuk "404").
   const inkRatioW =
     requestedInk.w > 0 ? requestedInk.w / requestedSize : INK_RATIO_W_FALLBACK;
@@ -140,9 +175,9 @@ export default function NotFound() {
     requestedInk.h > 0 ? requestedInk.h / requestedSize : INK_RATIO_H_FALLBACK;
 
   /**
-   * Batas atas ukuran: jangan sampai tinta melebihi stage. Dengan batas ini,
-   * TechText selalu menggambar pada `size` yang diminta (fit = 1), sehingga
-   * frame yang kita gambar dari hasil ukur selalu pas membungkus tulisan.
+   * Batas atas ukuran: jangan sampai tinta melebihi stage (agar TechText selalu
+   * menggambar pada `size` yang diminta / fit = 1) dan jangan sampai frame
+   * (lebar = size × 2.4) jadi lebih lebar dari stage.
    */
   const maxSize =
     stage.w > 0 && stage.h > 0
@@ -152,6 +187,7 @@ export default function NotFound() {
             FONT_SIZE_MAX,
             Math.floor(
               Math.min(
+                stage.w / FRAME_W_RATIO,
                 (stage.w * STAGE_MARGIN_W) / inkRatioW,
                 (stage.h * STAGE_MARGIN_H) / inkRatioH,
               ),
@@ -160,16 +196,20 @@ export default function NotFound() {
         )
       : FONT_SIZE_MAX;
 
-  // Ukuran efektif: permintaan user, dibatasi agar frame tetap muat di stage.
+  // Ukuran efektif: permintaan user, dibatasi agar frame & teks tetap muat di stage.
   // Diturunkan (bukan di-clamp lewat effect) supaya tidak ada render berantai.
   const size = Math.min(requestedSize, maxSize);
-  // Tinta pada ukuran efektif -> ukuran frame hug content yang sebenarnya.
+  // Tinta pada ukuran efektif -> dipakai menghitung ukuran & rasio frame.
   const ink = useInk("404", size);
+  const frame = frameRatio(
+    ink.w > 0 && size > 0 ? ink.w / size : inkRatioW,
+    ink.h > 0 && size > 0 ? ink.h / size : inkRatioH,
+  );
 
   /**
    * Resize dari salah satu dari 4 sudut. Frame berada di tengah, jadi setiap
-   * sisi tumbuh 2× dari gerakan sudut — dihitung dari rasio tinta agar sudut
-   * frame mengikuti pointer.
+   * sisi tumbuh 2× dari gerakan sudut — dihitung dari rasio frame yang sama
+   * seperti frame nama "FIKO" di Home.
    */
   const startResize = (corner: Corner, event: PointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -182,8 +222,7 @@ export default function NotFound() {
     const startSize = size;
     draggedRef.current = false;
 
-    const ratioW = ink.w > 0 ? ink.w / size : INK_RATIO_W_FALLBACK;
-    const ratioH = ink.h > 0 ? ink.h / size : INK_RATIO_H_FALLBACK;
+    const ratio = frameRatio(inkRatioW, inkRatioH);
 
     const onMove = (e: globalThis.PointerEvent) => {
       if (Math.abs(e.clientX - startX) > 4 || Math.abs(e.clientY - startY) > 4) {
@@ -192,9 +231,8 @@ export default function NotFound() {
 
       const dx = (e.clientX - startX) * sx;
       const dy = (e.clientY - startY) * sy;
-      // Setiap sisi frame tumbuh sebesar dx/dy (karena terpusat), sehingga
-      // lebar += 2dx dan tinggi += 2dy. Rata-ratakan kedua sumbu.
-      const delta = (2 * dx) / ratioW / 2 + (2 * dy) / ratioH / 2;
+      // Sisi frame tumbuh 2× dari gerakan sudut karena frame terpusat.
+      const delta = (2 * dx) / ratio.w / 2 + (2 * dy) / ratio.h / 2;
       setRequestedSize(clampSize(startSize + delta, FONT_SIZE_MIN, maxSize));
     };
 
@@ -221,8 +259,8 @@ export default function NotFound() {
 
   return (
     <section className="relative z-10 flex min-h-[calc(100svh-6rem)] w-full flex-col items-center justify-center overflow-hidden px-4 py-16 font-mono text-black">
-      {/* Stage transparan tempat TechText menggambar; frame hug-content
-          diposisikan tepat di tengah area ini. */}
+      {/* Stage transparan tempat TechText menggambar; frame (rasio tetap,
+          sama seperti di Home) diposisikan tepat di tengah area ini. */}
       <div
         ref={stageRef}
         className="relative h-[clamp(200px,42vh,440px)] w-full max-w-[920px] sm:h-[clamp(300px,50vh,500px)]"
@@ -246,13 +284,15 @@ export default function NotFound() {
           draggable={false}
         />
 
-        {/* Frame hug content: lebarnya = lebar tinta "404", tingginya = tinggi
-            tinta. Selalu di tengah stage, sama seperti TechText memusatkan teks. */}
+        {/* Frame: minimal serasio frame nama "FIKO" di Home, dan otomatis
+            melebar bila tulisannya lebih lebar dari rasio itu. Selalu di
+            tengah stage seperti TechText memusatkan teksnya. */}
         <div
+          ref={frameRef}
           className="absolute left-1/2 top-1/2 border border-red-500/80"
           style={{
-            width: ink.w || 1,
-            height: ink.h || 1,
+            width: frame.w * size,
+            height: frame.h * size,
             transform: "translate(-50%, -50%)",
           }}
         >
@@ -262,7 +302,7 @@ export default function NotFound() {
 
           {/* Label ukuran ala Figma: "W × H", sama seperti frame nama di Home. */}
           <span className="pointer-events-none absolute left-1/2 top-full mt-3 -translate-x-1/2 whitespace-nowrap rounded-md bg-red-600 px-2.5 py-1 font-jetbrains text-[13px] font-medium tabular-nums text-white">
-            {Math.round(ink.w)} × {Math.round(ink.h)}
+            {frameSize.w} × {frameSize.h}
           </span>
 
           {(["top-left", "top-right", "bottom-left", "bottom-right"] as const).map((corner) => {

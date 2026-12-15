@@ -5,8 +5,9 @@ import TechText from "../components/TechText";
 
 /**
  * Halaman CONTACT — kanal kontak (route "/contact").
- * Style title "CONTACT" dan frame mengikuti halaman 404:
- * TechText (font Flux beranimasi) dengan frame merah + handle merah.
+ * Style title "CONTACT" dan frame mengikuti wordmark nama "FIKO" di Home:
+ * TechText (font Flux beranimasi) dengan frame merah + handle merah, memakai
+ * rasio frame yang sama persis (lebar = fontSize × 2.4, aspek 2.8).
  */
 
 /** Ukuran font wordmark (px) dan batasnya — sama seperti 404. */
@@ -17,7 +18,7 @@ const FONT_SIZE_MAX = 520;
 /** Faktor fit internal TechText (sama seperti 404). */
 const FIT_WIDTH = 0.9;
 const FIT_HEIGHT = 0.66;
-const STAGE_MARGIN_W = FIT_WIDTH - 0.02;
+const STAGE_MARGIN_W = FIT_WIDTH - 0.05;
 const STAGE_MARGIN_H = FIT_HEIGHT - 0.02;
 
 const FONT_WEIGHT = 600;
@@ -25,6 +26,24 @@ const FONT_FAMILY = '"Flux", sans-serif';
 const LETTER_SPACING = -0.02;
 const INK_RATIO_W_FALLBACK = 1.6;
 const INK_RATIO_H_FALLBACK = 0.7;
+
+/**
+ * Rasio frame — mengikuti frame nama "FIKO" di Home: lebar minimal
+ * FRAME_W_RATIO × fontSize dengan aspek FRAME_ASPECT. Bila kotak tinta
+ * tulisannya lebih lebar/tinggi daripada itu (mis. "CONTACT"), frame ikut
+ * melebar memakai padding relatif di bawah supaya tidak pernah lebih kecil
+ * dari tulisannya.
+ */
+const FRAME_W_RATIO = 2.4;
+const FRAME_ASPECT = 2.8;
+const FRAME_PAD_W = 0.15;
+const FRAME_PAD_H = 0.2;
+
+/** Ukuran frame (per px fontSize) yang diturunkan dari rasio tinta teks. */
+const frameRatio = (inkRatioW: number, inkRatioH: number) => ({
+  w: Math.max(inkRatioW * (1 + FRAME_PAD_W), FRAME_W_RATIO),
+  h: Math.max(inkRatioH * (1 + FRAME_PAD_H), FRAME_W_RATIO / FRAME_ASPECT),
+});
 
 type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
@@ -94,10 +113,26 @@ export default function Contact() {
   const [stage, setStage] = useState({ w: 0, h: 0 });
   const draggedRef = useRef(false);
 
+  // Ukuran frame sebenarnya (px), untuk label "W × H".
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const [frameSize, setFrameSize] = useState({ w: 0, h: 0 });
+
   useLayoutEffect(() => {
     const el = stageRef.current;
     if (!el) return;
     const update = () => setStage({ w: el.clientWidth, h: el.clientHeight });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Ukuran frame (yang mengikuti rasio) untuk label "W × H".
+  useLayoutEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const update = () =>
+      setFrameSize({ w: Math.round(el.offsetWidth), h: Math.round(el.offsetHeight) });
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
@@ -109,6 +144,8 @@ export default function Contact() {
   const inkRatioH =
     requestedInk.h > 0 ? requestedInk.h / requestedSize : INK_RATIO_H_FALLBACK;
 
+  // Batas ukuran: teks tidak boleh diperkecil diam-diam oleh TechText dan
+  // frame (lebar = size × 2.4) tidak boleh lebih lebar dari stage.
   const maxSize =
     stage.w > 0 && stage.h > 0
       ? Math.max(
@@ -117,6 +154,7 @@ export default function Contact() {
             FONT_SIZE_MAX,
             Math.floor(
               Math.min(
+                stage.w / FRAME_W_RATIO,
                 (stage.w * STAGE_MARGIN_W) / inkRatioW,
                 (stage.h * STAGE_MARGIN_H) / inkRatioH,
               ),
@@ -126,7 +164,12 @@ export default function Contact() {
       : FONT_SIZE_MAX;
 
   const size = Math.min(requestedSize, maxSize);
+  // Tinta pada ukuran efektif -> dipakai menghitung ukuran & rasio frame.
   const ink = useInk("CONTACT", size);
+  const frame = frameRatio(
+    ink.w > 0 && size > 0 ? ink.w / size : inkRatioW,
+    ink.h > 0 && size > 0 ? ink.h / size : inkRatioH,
+  );
 
   const startResize = (corner: Corner, event: PointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -139,8 +182,7 @@ export default function Contact() {
     const startSize = size;
     draggedRef.current = false;
 
-    const ratioW = ink.w > 0 ? ink.w / size : INK_RATIO_W_FALLBACK;
-    const ratioH = ink.h > 0 ? ink.h / size : INK_RATIO_H_FALLBACK;
+    const ratio = frameRatio(inkRatioW, inkRatioH);
 
     const onMove = (e: globalThis.PointerEvent) => {
       if (Math.abs(e.clientX - startX) > 4 || Math.abs(e.clientY - startY) > 4) {
@@ -148,7 +190,8 @@ export default function Contact() {
       }
       const dx = (e.clientX - startX) * sx;
       const dy = (e.clientY - startY) * sy;
-      const delta = (2 * dx) / ratioW / 2 + (2 * dy) / ratioH / 2;
+      // Sisi frame tumbuh 2× dari gerakan sudut karena frame terpusat.
+      const delta = (2 * dx) / ratio.w / 2 + (2 * dy) / ratio.h / 2;
       setRequestedSize(clampSize(startSize + delta, FONT_SIZE_MIN, maxSize));
     };
 
@@ -219,12 +262,14 @@ export default function Contact() {
             draggable={false}
           />
 
-          {/* Frame merah hug content (sama seperti 404) */}
+          {/* Frame merah: minimal serasio frame nama "FIKO" di Home, dan
+              otomatis melebar bila tulisannya lebih lebar dari rasio itu. */}
           <div
-            className="absolute left-1/2 top-1/2 border border-red-500/80 "
+            ref={frameRef}
+            className="absolute left-1/2 top-1/2 border border-red-500/80"
             style={{
-              width: ink.w || 1,
-              height: ink.h || 1,
+              width: frame.w * size,
+              height: frame.h * size,
               transform: "translate(-50%, -50%)",
             }}
           >
@@ -234,7 +279,7 @@ export default function Contact() {
 
             {/* Label ukuran ala Figma */}
             <span className="pointer-events-none absolute left-1/2 top-full mt-3 -translate-x-1/2 whitespace-nowrap rounded-md bg-red-600 px-2.5 py-1 font-jetbrains text-[13px] font-medium tabular-nums text-white">
-              {Math.round(ink.w)} × {Math.round(ink.h)}
+              {frameSize.w} × {frameSize.h}
             </span>
 
             {(["top-left", "top-right", "bottom-left", "bottom-right"] as const).map((corner) => {
