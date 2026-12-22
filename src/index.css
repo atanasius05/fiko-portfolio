@@ -75,12 +75,6 @@ body {
   margin: 0;
 }
 
-/* Seluruh halaman di-rescale ke 90% — setara menekan zoom-out 90% di browser —
-   supaya proporsi tiap halaman terasa lebih seimbang. */
-html {
-  zoom: 0.9;
-}
-
 /* Background grid statis (garis gray-200) sudah DIGANTIKAN oleh komponen
    interaktif `ShapeGrid` yang dipasang di App.tsx. Kode lama disimpan sebagai
    komentar kalau sewaktu-waktu ingin dipakai lagi.
