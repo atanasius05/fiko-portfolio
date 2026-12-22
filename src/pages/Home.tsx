@@ -21,7 +21,7 @@ import StrapImage from "../assets/lanyard.png";
 const HERO_LIFT = "4rem";
 
 /** Ukuran font awal wordmark & batasnya. */
-const DEFAULT_SIZE = 280;
+const DEFAULT_SIZE = 400;
 const MIN_SIZE = 100;
 const MAX_SIZE = 520;
 
